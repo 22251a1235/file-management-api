@@ -1,6 +1,5 @@
 const path = require('path');
 const fs = require('fs');
-const Database = require('better-sqlite3');
 require('dotenv').config();
 
 const dbPath = path.resolve(process.env.DB_PATH || './data/database.sqlite');
@@ -11,16 +10,26 @@ if (!fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
 }
 
-// Initialize SQLite database instance
-const db = new Database(dbPath, {
-  verbose: process.env.NODE_ENV === 'development' ? console.log : null,
-});
+let db;
 
-// Enable SQLite Foreign Key Constraints (disabled by default in SQLite)
-db.pragma('foreign_keys = ON');
-
-// Enable Write-Ahead Logging (WAL) for improved concurrency and performance
-db.pragma('journal_mode = WAL');
+try {
+  // 1. Try loading better-sqlite3 (standard for Node LTS versions with prebuilds)
+  const Database = require('better-sqlite3');
+  db = new Database(dbPath, {
+    verbose: process.env.NODE_ENV === 'development' ? console.log : null,
+  });
+  db.pragma('foreign_keys = ON');
+  db.pragma('journal_mode = WAL');
+} catch (err) {
+  // 2. Fallback to Node.js built-in native SQLite engine (available in Node v22+ and v26)
+  const { DatabaseSync } = require('node:sqlite');
+  db = new DatabaseSync(dbPath);
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA journal_mode = WAL;');
+  // Polyfill pragma method for API compatibility
+  db.pragma = (pragmaStr) => db.exec(`PRAGMA ${pragmaStr};`);
+  console.log('Notice: Using Node.js native built-in SQLite engine (node:sqlite).');
+}
 
 /**
  * Initialize Database Tables
@@ -50,7 +59,6 @@ function initDatabase() {
     );
   `;
 
-  // Create indexes for faster queries
   const createIndexes = `
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
     CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
