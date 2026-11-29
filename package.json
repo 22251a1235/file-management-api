@@ -1,0 +1,46 @@
+{
+  "name": "file-management-api",
+  "version": "1.0.0",
+  "description": "Production-grade File Management REST API using Node.js, Express, SQLite, Multer, and JWT",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "jest --runInBand --detectOpenHandles",
+    "db:verify": "node src/utils/verifyDb.js",
+    "auth:verify": "node src/utils/verifyAuth.js",
+    "upload:verify": "node src/utils/verifyUpload.js",
+    "crud:verify": "node src/utils/verifyCrud.js",
+    "log:verify": "node src/utils/verifyValidationAndLogging.js",
+    "s3:verify": "node src/utils/verifyS3LocalStack.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "rest-api",
+    "sqlite",
+    "multer",
+    "jwt",
+    "winston",
+    "jest"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1175.0",
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.0.0"
+  }
+}

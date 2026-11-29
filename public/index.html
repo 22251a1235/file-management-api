@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Management Portal</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #ef4444;
+      --success: #10b981;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+    .container { width: 100%; max-width: 900px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { font-size: 1.8rem; color: var(--primary); margin-bottom: 6px; }
+    header p { color: var(--text-muted); font-size: 0.95rem; }
+    
+    .card { background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 24px; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+    .tab-btn { background: none; border: none; font-size: 1rem; font-weight: 600; color: var(--text-muted); padding: 8px 16px; cursor: pointer; border-radius: 6px; }
+    .tab-btn.active { color: var(--primary); background: #eef2ff; }
+    
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="file"] {
+      width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; transition: border-color 0.2s;
+    }
+    input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    .hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+    
+    button.btn {
+      background: var(--primary); color: white; border: none; padding: 10px 18px; font-size: 0.95rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: background 0.2s;
+    }
+    button.btn:hover { background: var(--primary-hover); }
+    button.btn-danger { background: var(--danger); }
+    button.btn-danger:hover { background: #dc2626; }
+    button.btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+    button.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.btn-outline:hover { background: #f1f5f9; }
+
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; display: none; }
+    .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .user-badge { font-size: 0.95rem; font-weight: 600; }
+    .upload-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 24px; text-align: center; margin-bottom: 20px; background: #fafafa; }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .actions { display: flex; gap: 8px; }
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; background: #e2e8f0; color: #334155; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>File Management Portal</h1>
+      <p>Secure Node.js & Express REST API with SQLite Storage</p>
+    </header>
+
+    <!-- Global Alert Box -->
+    <div id="alertBox" class="alert"></div>
+
+    <!-- AUTH SECTION (Login & Registration) -->
+    <div id="authSection" class="card">
+      <div class="tabs">
+        <button class="tab-btn active" id="loginTabBtn" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="tab-btn" id="registerTabBtn" onclick="switchAuthTab('register')">Register New Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email or Username</label>
+          <input type="text" id="loginIdentifier" placeholder="Enter username or email" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="btn" style="width: 100%;">Sign In</button>
+      </form>
+
+      <!-- Registration Form -->
+      <form id="registerForm" style="display: none;" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUsername" placeholder="e.g. alex_dev" minlength="3" maxlength="30" pattern="^[a-zA-Z0-9_]+$" required>
+          <div class="hint">3 to 30 characters: letters, numbers, and underscores only.</div>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="regEmail" placeholder="name@example.com" required>
+          <div class="hint">Must be a valid email format.</div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPassword" placeholder="Minimum 6 characters" minlength="6" required>
+          <div class="hint">Minimum 6 characters required.</div>
+        </div>
+        <button type="submit" class="btn" style="width: 100%;">Create Account</button>
+      </form>
+    </div>
+
+    <!-- DASHBOARD SECTION (File Upload & Management) -->
+    <div id="dashboardSection" class="card" style="display: none;">
+      <div class="dashboard-header">
+        <div class="user-badge">Signed in as: <span id="currentUsername" style="color: var(--primary);"></span></div>
+        <button class="btn btn-outline btn-sm" onclick="handleLogout()">Sign Out</button>
+      </div>
+
+      <!-- File Upload Form -->
+      <div class="upload-zone">
+        <h3 style="margin-bottom: 8px;">Upload a File</h3>
+        <p class="hint" style="margin-bottom: 16px;">Allowed formats: PDF, PNG, JPG, GIF, TXT, JSON (Max 10 MB). You can upload the same file multiple times.</p>
+        <form id="uploadForm" onsubmit="handleUpload(event)" style="display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap;">
+          <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.gif,.txt,.json" required style="max-width: 380px;">
+          <button type="submit" class="btn" id="uploadBtn">Upload to Storage</button>
+        </form>
+      </div>
+
+      <!-- Files List -->
+      <h3 style="margin-top: 24px; margin-bottom: 12px;">Your Uploaded Files</h3>
+      <div id="fileTableContainer" style="overflow-x: auto;">
+        <table id="fileTable">
+          <thead>
+            <tr>
+              <th>File Name</th>
+              <th>Type</th>
+              <th>Size</th>
+              <th>Uploaded Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fileTableBody">
+            <!-- Dynamic rows will be inserted here -->
+          </tbody>
+        </table>
+        <p id="noFilesMsg" style="text-align: center; color: var(--text-muted); padding: 24px; display: none;">No files uploaded yet. Select a file above to get started!</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let authToken = localStorage.getItem('file_api_token') || '';
+    let currentUsername = localStorage.getItem('file_api_user') || '';
+
+    // Allowed MIME types mirror the backend .env
+    const ALLOWED_MIME_TYPES = [
+      'image/jpeg', 'image/png', 'image/gif', 
+      'application/pdf', 'text/plain', 'application/json'
+    ];
+    const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+    // Initialize View
+    window.addEventListener('DOMContentLoaded', () => {
+      if (authToken) {
+        showDashboard();
+      } else {
+        showAuth();
+      }
+    });
+
+    function showAlert(message, type = 'error') {
+      const box = document.getElementById('alertBox');
+      box.textContent = message;
+      box.className = `alert alert-${type}`;
+      box.style.display = 'block';
+      setTimeout(() => { box.style.display = 'none'; }, 6000);
+    }
+
+    function switchAuthTab(tab) {
+      const loginTabBtn = document.getElementById('loginTabBtn');
+      const registerTabBtn = document.getElementById('registerTabBtn');
+      const loginForm = document.getElementById('loginForm');
+      const registerForm = document.getElementById('registerForm');
+
+      if (tab === 'login') {
+        loginTabBtn.classList.add('active');
+        registerTabBtn.classList.remove('active');
+        loginForm.style.display = 'block';
+        registerForm.style.display = 'none';
+      } else {
+        registerTabBtn.classList.add('active');
+        loginTabBtn.classList.remove('active');
+        registerForm.style.display = 'block';
+        loginForm.style.display = 'none';
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('authSection').style.display = 'none';
+      document.getElementById('dashboardSection').style.display = 'block';
+      document.getElementById('currentUsername').textContent = currentUsername;
+      loadFiles();
+    }
+
+    function showAuth() {
+      document.getElementById('authSection').style.display = 'block';
+      document.getElementById('dashboardSection').style.display = 'none';
+      document.getElementById('fileTableBody').innerHTML = '';
+    }
+
+    function handleLogout() {
+      authToken = '';
+      currentUsername = '';
+      localStorage.removeItem('file_api_token');
+      localStorage.removeItem('file_api_user');
+      showAuth();
+      showAlert('You have been signed out.', 'success');
+    }
+
+    // 1. REGISTER USER
+    async function handleRegister(event) {
+      event.preventDefault();
+      const username = document.getElementById('regUsername').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || 'Registration failed');
+        }
+
+        authToken = data.data.token;
+        currentUsername = data.data.user.username;
+        localStorage.setItem('file_api_token', authToken);
+        localStorage.setItem('file_api_user', currentUsername);
+        showDashboard();
+        showAlert('Registration successful! Welcome, ' + currentUsername, 'success');
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // 2. LOGIN USER
+    async function handleLogin(event) {
+      event.preventDefault();
+      const identifier = document.getElementById('loginIdentifier').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || 'Login failed');
+        }
+
+        authToken = data.data.token;
+        currentUsername = data.data.user.username;
+        localStorage.setItem('file_api_token', authToken);
+        localStorage.setItem('file_api_user', currentUsername);
+        showDashboard();
+        showAlert('Welcome back, ' + currentUsername + '!', 'success');
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // 3. UPLOAD FILE (Checks MIME type, size, and allows re-uploading same file)
+    async function handleUpload(event) {
+      event.preventDefault();
+      const fileInput = document.getElementById('fileInput');
+      const file = fileInput.files[0];
+
+      if (!file) {
+        showAlert('Please choose a file to upload.', 'error');
+        return;
+      }
+
+      // Client-Side MIME Type Guard
+      if (file.type && !ALLOWED_MIME_TYPES.includes(file.type)) {
+        showAlert(`Unsupported file type (${file.type}). Allowed: PDF, PNG, JPG, GIF, TXT, JSON.`, 'error');
+        return;
+      }
+
+      // Client-Side Size Guard
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        showAlert(`File is too large (${(file.size / (1024 * 1024)).toFixed(2)} MB). Max limit is 10 MB.`, 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const uploadBtn = document.getElementById('uploadBtn');
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+
+      try {
+        const res = await fetch('/api/files/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${authToken}` },
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || 'File upload failed');
+        }
+
+        showAlert(`File "${data.data.file.name}" uploaded successfully!`, 'success');
+        fileInput.value = ''; // Reset input so user can choose the exact same file again if desired
+        loadFiles();
+      } catch (err) {
+        showAlert(err.message, 'error');
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload to Storage';
+      }
+    }
+
+    // 4. LOAD & RENDER FILES
+    async function loadFiles() {
+      try {
+        const res = await fetch('/api/files?page=1&limit=50', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          if (res.status === 401) {
+            handleLogout();
+            throw new Error('Session expired. Please sign in again.');
+          }
+          throw new Error(data.message || 'Failed to fetch files');
+        }
+
+        const files = data.data.files;
+        const tbody = document.getElementById('fileTableBody');
+        const noFilesMsg = document.getElementById('noFilesMsg');
+
+        tbody.innerHTML = '';
+        if (files.length === 0) {
+          noFilesMsg.style.display = 'block';
+          return;
+        }
+
+        noFilesMsg.style.display = 'none';
+        files.forEach(file => {
+          const row = document.createElement('tr');
+          const sizeKb = (file.size / 1024).toFixed(1) + ' KB';
+          const uploadDate = new Date(file.upload_at).toLocaleDateString() + ' ' + new Date(file.upload_at).toLocaleTimeString();
+
+          row.innerHTML = `
+            <td><strong>${escapeHtml(file.name)}</strong></td>
+            <td><span class="tag">${escapeHtml(file.type)}</span></td>
+            <td>${sizeKb}</td>
+            <td style="color: var(--text-muted); font-size: 0.85rem;">${uploadDate}</td>
+            <td class="actions">
+              <button class="btn btn-outline btn-sm" onclick="downloadFile(${file.id})">Download</button>
+              <button class="btn btn-outline btn-sm" onclick="renameFile(${file.id}, '${escapeHtml(file.name)}')">Rename</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteFile(${file.id})">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // 5. DOWNLOAD FILE
+    async function downloadFile(fileId) {
+      try {
+        const res = await fetch(`/api/files/${fileId}/download`, {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (!res.ok) throw new Error('Could not download file.');
+
+        // Extract filename from header or default
+        const disposition = res.headers.get('content-disposition');
+        let filename = 'download';
+        if (disposition && disposition.indexOf('filename=') !== -1) {
+          const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+          if (matches != null && matches[1]) {
+            filename = matches[1].replace(/['"]/g, '');
+          }
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // 6. RENAME FILE
+    async function renameFile(fileId, currentName) {
+      const newName = prompt('Enter new display filename:', currentName);
+      if (!newName || newName.trim() === '' || newName === currentName) return;
+
+      try {
+        const res = await fetch(`/api/files/${fileId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ name: newName.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Rename failed');
+
+        showAlert('File renamed successfully!', 'success');
+        loadFiles();
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // 7. DELETE FILE
+    async function deleteFile(fileId) {
+      if (!confirm('Are you sure you want to permanently delete this file?')) return;
+
+      try {
+        const res = await fetch(`/api/files/${fileId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Delete failed');
+
+        showAlert('File deleted successfully.', 'success');
+        loadFiles();
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    function escapeHtml(string) {
+      const entityMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return String(string).replace(/[&<>"']/g, s => entityMap[s]);
+    }
+  </script>
+</body>
+</html>
