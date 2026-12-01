@@ -2,12 +2,14 @@ const express = require('express');
 const FileController = require('../controllers/fileController');
 const authenticate = require('../middleware/authMiddleware');
 const { uploadSingleFile } = require('../middleware/uploadMiddleware');
-const { validateBody, validateQuery, validateParams } = require('../middleware/validate');
 const {
+  validateBody,
+  validateQuery,
+  validateParams,
   updateFileSchema,
   paginationSchema,
   fileIdParamSchema,
-} = require('../validators/fileValidator');
+} = require('../middleware/validate');
 
 const router = express.Router();
 
